@@ -23,6 +23,7 @@ html,body{touch-action:none;-webkit-user-select:none;user-select:none}
 #kn{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.6)}
 @media(pointer:coarse){#help{display:none}}
 #hud,#feed,#help,#menu,#mm,#clock{cursor:move;touch-action:none}
+#hud::after,#feed::after,#help::after,#menu::after,#mm::after,#clock::after{content:'✕';position:absolute;top:6px;right:11px;font-size:13px;opacity:.7;cursor:pointer}
 #ui{position:fixed;right:8px;bottom:68px;width:44px;height:44px;border:0;border-radius:50%;background:var(--pn);color:var(--fg);font:bold 18px system-ui;cursor:pointer;border:1px solid rgba(255,255,255,.1);z-index:20}
 #mm{left:8px;bottom:56px;padding:5px}#mm canvas{border-radius:8px}
 #fm{left:50%;top:50%;transform:translate(-50%,-50%);display:none;max-width:96vw;z-index:15}#fm button{border:0;border-radius:6px;padding:6px 10px;background:var(--bt);color:var(--fg);font:inherit;cursor:pointer}
@@ -46,22 +47,38 @@ html,body{touch-action:none;-webkit-user-select:none;user-select:none}
 <div id="js"><div id="kn"></div></div><div id="mm" class="p"><canvas id="mmc" width="150" height="150"></canvas><div id="gl" style="font-size:11px;text-align:center;margin-top:4px"></div></div>
 <div id="fade"></div><div id="fm" class="p"><div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;align-items:center"><b style="flex:1;min-width:140px">🗺 City map – tap to set GPS</b><button id="mz1">+</button><button id="mz0">−</button><button id="mcn">◎ Me</button><button id="mgc">Clear</button><button id="mmin">Minimize</button></div><canvas id="fmc" width="460" height="460" style="display:block;max-width:100%;touch-action:none;border-radius:8px"></canvas></div>
 <button id="ui" title="Reset UI">☰</button>
-<div id="tb"><button id="rb" onclick="toggleRun()">🏃</button><button onclick="key('e')">E</button><button onclick="key('y')">💞</button><button onclick="key('m')">🗺</button><button onclick="key('b')">🏠</button><button onclick="key('f')">🚗</button><button onclick="key('g')">G</button></div>
+<div id="tb"><button id="rb" onclick="window.toggleRun()">🏃</button><button onclick="window.key('e')">E</button><button onclick="window.key('y')">💞</button><button onclick="window.key('m')">🗺</button><button onclick="window.key('b')">🏠</button><button onclick="window.key('f')">🚗</button><button onclick="window.key('g')">G</button></div>
 <input id="ci" class="p" placeholder="Chat (Enter)" maxlength="80">
 <button id="scrollUpBtn" title="Scroll Up">▲</button>
 <button id="scrollDownBtn" title="Scroll Down">▼</button>
+
+<!-- Three.js with fallback CDNs -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// === GLOBAL FUNCTIONS (accessible from HTML onclick) ===
+if(typeof THREE==='undefined'){
+  document.write('<scr'+'ipt src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/scr'+'ipt>');
+}
+if(typeof THREE==='undefined'){
+  document.write('<scr'+'ipt src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/scr'+'ipt>');
+}
+</script>
+
+<!-- Error display + global functions -->
+<script>
+window.onerror=function(m,s,l){var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:140px;background:#a00;color:#fff;padding:12px;border-radius:10px;font:12px monospace;z-index:99999;max-height:40vh;overflow:auto;white-space:pre-wrap';document.body.appendChild(d)}d.textContent='⚠ JS ERROR:\n'+m+'\nline '+l};
+
+// GLOBAL FUNCTIONS - accessible from HTML onclick
 window.key=function(k){document.dispatchEvent(new KeyboardEvent('keydown',{key:k}))};
-window.toggleRun=function(){window.run=!window.run;document.getElementById('rb').style.background=window.run?'#ffcf4a':''};
+window.toggleRun=function(){window.run=!window.run;var rb=document.getElementById('rb');if(rb)rb.style.background=window.run?'#ffcf4a':''};
 window.run=false;
+window.K={};
+window.near=null;
+</script>
 
-// === ERROR DISPLAY ===
-window.onerror=function(m,s,l){var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;top:140px;background:#a00;color:#fff;padding:12px;border-radius:10px;font:12px monospace;z-index:99999;max-height:40vh;overflow:auto;white-space:pre-wrap';document.body.appendChild(d)}d.textContent='⚠ JS ERROR:\n'+m+' (line '+l+')'};
-
-if(typeof THREE==='undefined'){document.body.innerHTML='<div style="position:fixed;inset:0;background:#000;color:#f88;display:flex;align-items:center;justify-content:center;font:16px monospace;text-align:center;padding:24px;z-index:99999"><div>⚠ 3D engine (Three.js) failed to load.<br><br>Check internet,<br>disable ad-blocker/Brave Shields,<br>then refresh.</div></div>';}
-else{
+<script>
+if(typeof THREE==='undefined'){
+  document.body.innerHTML='<div style="position:fixed;inset:0;background:#000;color:#f88;display:flex;align-items:center;justify-content:center;font:16px monospace;text-align:center;padding:24px;z-index:99999"><div>⚠ 3D engine (Three.js) failed to load.<br><br>Check internet,<br>disable ad-blocker/Brave Shields,<br>then refresh.</div></div>';
+} else {
 
 const $=id=>document.getElementById(id),R=Math.random,rr=(a,b)=>a+Math.floor(R()*(b-a+1));
 const MIN_PER_SEC=2,DAY_MIN=1440;
@@ -254,10 +271,23 @@ let items=[];
 function render(){if(!cur)return;items=cur.m();$('menu').innerHTML='<h3>⠿ '+cur.n+'</h3>'+(cur.info?cur.info():'')+'<div id="res">'+lastRes+'</div>'+items.map((it,i)=>it.length==1?'<h4 style="margin:10px 0 2px;opacity:.8">'+it[0].slice(3)+'</h4>':'<button data-i="'+i+'" '+(it[2]?'disabled':'')+'>'+it[0]+'</button>').join('')+'<button data-i="x">Leave</button>';$('menu').style.display='block';$('menu').scrollTop=0}
 function close(){cur=null;$('menu').style.display='none'}
 $('menu').addEventListener('click',e=>{const i=e.target.dataset.i;if(i===undefined)return;if(i=='x'){close();return}items[i][1]();fin();render()});
-const K={};addEventListener('keydown',e=>{initAudio();if(e.target&&e.target.id=='ci'){if(e.key=='Enter'&&e.target.value){msg('You: '+e.target.value.replace(/[<>&]/g,''));e.target.value=''}return}K[e.key.toLowerCase()]=1;const k=e.key.toLowerCase();
-if(k=='escape')close();if(k=='f'&&!cur)toggleCar();if(k=='b'&&!cur)buildHome();if(k=='m')toggleMap();if(k=='y'&&!cur)talkWife();if(k=='e'&&!cur&&near){cur=near;lastRes='';render()}
+addEventListener('keydown',e=>{initAudio();if(e.target&&e.target.id=='ci'){if(e.key=='Enter'&&e.target.value){msg('You: '+e.target.value.replace(/[<>&]/g,''));e.target.value=''}return}window.K[e.key.toLowerCase()]=1;const k=e.key.toLowerCase();
+if(k=='escape')close();if(k=='f'&&!cur)toggleCar();if(k=='b'&&!cur)buildHome();if(k=='m')toggleMap();if(k=='y'&&!cur)talkWife();
+if(k=='e'&&!cur){
+  // Try building first
+  if(window.near){cur=window.near;lastRes='';render();return}
+  // Try NPC
+  const nearbyNPC = npcs.find(n=>n.g.position.distanceTo(me.position)<4);
+  if(nearbyNPC){
+    const talks = ["Hello there!","Nice day, isn't it?","Watch where you're going!","I'm just minding my business.","Have you seen the new shop?","Beautiful weather today!"];
+    msg('👤 NPC: "'+talks[rr(0,talks.length-1)]+'"');
+    floatText(me.position.x,3,me.position.z,'💬','#fff');
+    return;
+  }
+  msg('Walk closer to a building or NPC and press E');
+}
 if(k=='g'&&!cur){const n=npcs.find(n=>n.g.position.distanceTo(me.position)<3);if(n){const l=rr(20,120);S.cash+=l;S.wanted=Math.min(5,S.wanted+1);wantT=0;msg('🕶 Mugged $'+l);floatText(me.position.x,3,me.position.z,'+$'+l,'#4f4');sfx('coin');fin()}else msg('Nobody close.')}});
-addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+addEventListener('keyup',e=>window.K[e.key.toLowerCase()]=0);
 let drag=false,lx=0;addEventListener('mousedown',e=>{initAudio();if(e.target.closest&&e.target.closest('.p,button'))return;drag=true;lx=e.clientX});addEventListener('mouseup',()=>drag=false);addEventListener('mousemove',e=>{if(drag){yaw-=(e.clientX-lx)*.006;lx=e.clientX}});
 S.homes.forEach(h=>hut(h.x,h.z,h.c));if(S.ownCar)addOwnCar();
 function lights(g){if(!lights.m){lights.m=[new THREE.MeshLambertMaterial({color:0xffffee,emissive:0xffffaa,emissiveIntensity:0}),new THREE.MeshLambertMaterial({color:0xaa0000,emissive:0xff2020,emissiveIntensity:.5})];winM.push(lights.m[0])}for(const x of[-.8,.8]){const h=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.1),lights.m[0]);h.position.set(x,.85,2.22);const t=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.1),lights.m[1]);t.position.set(x,.85,-2.22);g.add(h,t)}}
@@ -328,15 +358,12 @@ function night(){close();startAct('sleep',7);msg('💤 You and '+S.spouse+' fall
 function romanticNight(){close();startAct('hug',6);msg('💞 Tender evening…');setTimeout(()=>{S.hp=Math.min(100,S.hp+30);S.hap=Math.min(100,S.hap+20);advanceTime(180);if(!S.preg&&R()<.2){S.preg=S.day+2;msg('🤰 '+S.spouse+' expecting!')}msg('🌙 Wonderful night.');fin()},6000)}
 function wifeMenu(){return[['## 🏠 Location'],[S.stay?'🚶 Come with me':'🏠 Stay home',()=>{S.stay=S.stay?0:1;lastRes=S.stay?S.spouse+' waits at home. 💕':S.spouse+' walks with you. 💞';sfx('love')}],['## 💞 Romance'],['🤗 Hug',()=>{startAct('hug');S.hap+=6;lastRes='Hugged '+S.spouse;sfx('love')}],['😘 Kiss',()=>{startAct('kiss');S.hap+=8;lastRes='Kissed '+S.spouse;sfx('love')}],['💃 Dance',()=>{startAct('dance',6);S.hap+=10;lastRes='Danced with '+S.spouse;sfx('love')}],['💐 Flowers ($30)',()=>{S.cash-=30;S.hap+=10;lastRes=S.spouse+' loves flowers!';floatText(me.position.x,3,me.position.z,'-$30','#f55');sfx('love')},!ok(30)],['💍 Jewelry ($500)',()=>{S.cash-=500;S.hap+=25;lastRes=S.spouse+' overjoyed! 💎';floatText(me.position.x,3,me.position.z,'-$500','#f55');promoteEffect();sfx('love')},!ok(500)],['## 🎉 Dates'],['🕯️ Dinner ($80, +2h)',()=>{S.cash-=80;startAct('dinner',7);S.hap+=15;S.hp+=5;advanceTime(120);lastRes='Romantic dinner.';floatText(me.position.x,3,me.position.z,'-$80','#f55');sfx('love')},!ok(80)],['🧺 Picnic ($40, +1h)',()=>{S.cash-=40;startAct('picnic',6);S.hap+=12;S.hp+=3;advanceTime(60);lastRes='Lovely picnic.';floatText(me.position.x,3,me.position.z,'-$40','#f55');sfx('love')},!ok(40)],['🎬 Movies ($50, +2h)',()=>{S.cash-=50;startAct('movie',5);S.hap+=10;advanceTime(120);lastRes='Enjoyed movie.';floatText(me.position.x,3,me.position.z,'-$50','#f55');sfx('love')},!ok(50)],['## 👨‍👩‍👧 Family'],['💬 Ask about day',()=>{const talk=wifeTalks[rr(0,wifeTalks.length-1)];S.hap+=3;lastRes=S.spouse+': "'+talk+'"';floatText(me.position.x,3,me.position.z,'💬','#ff9ac8');sfx('love')}],['👶 Try for baby',()=>{if(S.preg){lastRes=S.spouse+' expecting!';render();return}if(R()<.3){S.preg=S.day+2;lastRes='🤰 '+S.spouse+' expecting!';msg('🤰 Expecting!');promoteEffect();sfx('love')}else{lastRes='Not this time… 💕';sfx('error')}}],['🌙 Evening together',romanticNight],['🛏 Bed together',night]]}
 function talkWife(){if(!S.spouse||!wife){msg('Not married – visit Chapel 💒');return}if(S.wifeShopping){msg(S.spouse+' shopping – wait.');return}if(Math.hypot(wife.position.x-me.position.x,wife.position.z-me.position.z)>5){msg(S.spouse+' coming – wait.');return}cur={n:'💞 '+S.spouse,m:wifeMenu};lastRes='';render()}
-
-// === DRAG FUNCTIONALITY (runs after DOM is ready) ===
 function setupDrag(el){
   if(!el)return;
   let dragging=false,ox=0,oy=0;
   el.addEventListener('pointerdown',e=>{
     if(e.target.closest('button,input,textarea'))return;
     const r=el.getBoundingClientRect();
-    // Close button (top-right X)
     if(e.clientX>r.right-30&&e.clientY<r.top+30){
       if(el.id=='menu')close();
       else el.style.display='none';
@@ -361,18 +388,7 @@ function setupDrag(el){
   el.addEventListener('pointerup',()=>dragging=false);
   el.addEventListener('pointercancel',()=>dragging=false);
 }
-
-// Setup drag for all draggable panels
-['hud','feed','help','menu','mm','clock'].forEach(id=>{
-  const el=document.getElementById(id);
-  if(el)setupDrag(el);
-});
-
-let run=false;const T={x:0,y:0};let tid=null,sx=0,sy=0,ty=null,tx=0;
-addEventListener('touchstart',e=>{initAudio();for(const t of e.changedTouches){if(t.target.tagName=='BUTTON'||t.target.tagName=='INPUT'||t.target.closest('.p'))continue;if(t.clientX<innerWidth/2){tid=t.identifier;sx=t.clientX;sy=t.clientY;js.style.display='block';js.style.left=(sx-55)+'px';js.style.top=(sy-55)+'px'}else{ty=t.identifier;tx=t.clientX}}},{passive:true});
-addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier==tid){T.x=Math.max(-1,Math.min(1,(t.clientX-sx)/50));T.y=Math.max(-1,Math.min(1,(sy-t.clientY)/50));kn.style.transform='translate('+T.x*35+'px,'+(-T.y*35)+'px)'}else if(t.identifier==ty){yaw-=(t.clientX-tx)*.008;tx=t.clientX}}},{passive:true});
-addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier==tid){tid=null;T.x=T.y=0;js.style.display='none'}if(t.identifier==ty)ty=null}},{passive:true});
-const peerG={};let room=null,pc=0;
+['hud','feed','help','menu','mm','clock'].forEach(id=>{const el=document.getElementById(id);if(el)setupDrag(el)});
 function getScrollTarget(){const m=$('menu');if(m&&m.style.display==='block'&&m.scrollHeight>m.clientHeight)return m;return $('feed')}
 function smoothScroll(el,amount){if(!el)return;const start=el.scrollTop,target=Math.max(0,Math.min(el.scrollHeight-el.clientHeight,start+amount)),dist=target-start,dur=250,t0=performance.now();function step(now){const t=Math.min(1,(now-t0)/dur),e=t<0.5?2*t*t:-1+(4-2*t)*t;el.scrollTop=start+dist*e;if(t<1)requestAnimationFrame(step)}requestAnimationFrame(step);sfx('scroll')}
 function scrollUp(){const el=getScrollTarget();if(el)smoothScroll(el,-120)}
@@ -385,17 +401,31 @@ function stopScroll(){if(scrollInterval){clearInterval(scrollInterval);scrollInt
 ['pointerdown','touchstart'].forEach(evt=>{$('scrollUpBtn').addEventListener(evt,e=>{if(evt==='touchstart')e.preventDefault();startScroll(-1)},{passive:false});$('scrollDownBtn').addEventListener(evt,e=>{if(evt==='touchstart')e.preventDefault();startScroll(1)},{passive:false})});
 ['pointerup','pointercancel','pointerleave','touchend','touchcancel'].forEach(evt=>{$('scrollUpBtn').addEventListener(evt,stopScroll);$('scrollDownBtn').addEventListener(evt,stopScroll)});
 $('ui').onclick=()=>{['hud','feed','help','menu','mm','clock'].forEach(i=>{const e=$(i);if(i!='menu')e.style.display='';e.style.left=e.style.top=e.style.right=e.style.bottom=e.style.transform=''})};
-let mv=0,near=null,botT=0,clk=new THREE.Clock();
+const T={x:0,y:0};let tid=null,sx=0,sy=0,ty=null,tx=0;
+addEventListener('touchstart',e=>{initAudio();for(const t of e.changedTouches){if(t.target.tagName=='BUTTON'||t.target.tagName=='INPUT'||t.target.closest('.p'))continue;if(t.clientX<innerWidth/2){tid=t.identifier;sx=t.clientX;sy=t.clientY;js.style.display='block';js.style.left=(sx-55)+'px';js.style.top=(sy-55)+'px'}else{ty=t.identifier;tx=t.clientX}}},{passive:true});
+addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier==tid){T.x=Math.max(-1,Math.min(1,(t.clientX-sx)/50));T.y=Math.max(-1,Math.min(1,(sy-t.clientY)/50));kn.style.transform='translate('+T.x*35+'px,'+(-T.y*35)+'px)'}else if(t.identifier==ty){yaw-=(t.clientX-tx)*.008;tx=t.clientX}}},{passive:true});
+addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier==tid){tid=null;T.x=T.y=0;js.style.display='none'}if(t.identifier==ty)ty=null}},{passive:true});
+let mv=0,botT=0,clk=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clk.getDelta());mv=0;
 const prevH=getHour();S.dayT+=dt*MIN_PER_SEC;if(S.dayT>=DAY_MIN){S.dayT-=DAY_MIN;newDay()}const curH=getHour();if(curH!==prevH&&curH!==lastHourTick){lastHourTick=curH;if(curH===0)msg('🌌 Midnight');else if(curH===6)msg('🌅 Good morning!');else if(curH===12)msg('☀️ Noon');else if(curH===18)msg('🌇 Evening');else if(curH===22)msg('🌙 Night time')}
-if(!cur){if(drv){const car=drv;if(K.w||K.arrowup)car.userData.speed=Math.min(car.userData.speed+30*dt,car.own?45:35);else if(K.s||K.arrowdown)car.userData.speed=Math.max(car.userData.speed-40*dt,-15);else car.userData.speed*=(1-3*dt);if(Math.abs(car.userData.speed)>.5){const steer=(K.a||K.arrowleft?1:0)-(K.d||K.arrowright?1:0);car.rotation.y+=steer*2.5*dt*Math.sign(car.userData.speed)}car.position.x+=Math.sin(car.rotation.y)*car.userData.speed*dt;car.position.z+=Math.cos(car.rotation.y)*car.userData.speed*dt;me.position.copy(car.position);me.rotation.y=car.rotation.y}
-else{if(K.arrowleft)yaw+=2*dt;if(K.arrowright)yaw-=2*dt;let f=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)+T.y,s=(K.d?1:0)-(K.a?1:0)+T.x;if(f||s){mv=1;const sp=(K.shift||window.run)?15:9,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx;let dx=fx*f+rx*s,dz=fz*f+rz*s;const l=Math.hypot(dx,dz);dx/=l;dz/=l;me.position.x+=dx*sp*dt;me.position.z+=dz*sp*dt;me.rotation.y=Math.atan2(dx,dz);if(Math.random()<.15)sfx('step')}}
+if(!cur){if(drv){const car=drv;if(window.K.w||window.K.arrowup)car.userData.speed=Math.min(car.userData.speed+30*dt,car.own?45:35);else if(window.K.s||window.K.arrowdown)car.userData.speed=Math.max(car.userData.speed-40*dt,-15);else car.userData.speed*=(1-3*dt);if(Math.abs(car.userData.speed)>.5){const steer=(window.K.a||window.K.arrowleft?1:0)-(window.K.d||window.K.arrowright?1:0);car.rotation.y+=steer*2.5*dt*Math.sign(car.userData.speed)}car.position.x+=Math.sin(car.rotation.y)*car.userData.speed*dt;car.position.z+=Math.cos(car.rotation.y)*car.userData.speed*dt;me.position.copy(car.position);me.rotation.y=car.rotation.y}
+else{if(window.K.arrowleft)yaw+=2*dt;if(window.K.arrowright)yaw-=2*dt;let f=(window.K.w||window.K.arrowup?1:0)-(window.K.s||window.K.arrowdown?1:0)+T.y,s=(window.K.d?1:0)-(window.K.a?1:0)+T.x;if(f||s){mv=1;const sp=(window.K.shift||window.run)?15:9,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx;let dx=fx*f+rx*s,dz=fz*f+rz*s;const l=Math.hypot(dx,dz);dx/=l;dz/=l;me.position.x+=dx*sp*dt;me.position.z+=dz*sp*dt;me.rotation.y=Math.atan2(dx,dz);if(Math.random()<.15)sfx('step')}}
 for(const w of W){const cx=Math.max(w.x1,Math.min(w.x2,me.position.x)),cz=Math.max(w.z1,Math.min(w.z2,me.position.z)),dx=me.position.x-cx,dz=me.position.z-cz,d=Math.hypot(dx,dz);if(d<.8){if(d>.001){me.position.x+=dx/d*(.8-d);me.position.z+=dz/d*(.8-d)}else me.position.z+=.8}}
 me.position.x=Math.max(-156,Math.min(156,me.position.x));me.position.z=Math.max(-156,Math.min(156,me.position.z))}
-near=null;for(const p of P)if(Math.hypot(me.position.x-p.x,me.position.z-(p.z-(p.oz||6)))<5.5)near=p;
+// Improved near detection - larger radius and checks counter position
+window.near=null;
+for(const p of P){
+  const detectZ = p.z - (p.oz || 6);
+  const distToCenter = Math.hypot(me.position.x-p.x, me.position.z-detectZ);
+  const distToCounter = Math.hypot(me.position.x-p.x, me.position.z-(p.z-11));
+  if(distToCenter < 8 || distToCounter < 5){
+    window.near = p;
+    break;
+  }
+}
 const nw2=wife&&!S.wifeShopping&&Math.hypot(wife.position.x-me.position.x,wife.position.z-me.position.z)<4;
-$('tip').style.display=(near||nw2)&&!cur?'block':'none';
-$('tip').textContent=near?'Press E: '+near.n:'Press Y: 💞 '+S.spouse;
+$('tip').style.display=(window.near||nw2)&&!cur?'block':'none';
+$('tip').textContent=window.near?'Press E: '+window.near.n:(nw2?'Press Y: 💞 '+S.spouse:'');
 npcs.forEach(a=>wander2(a,dt,3));bots.forEach(a=>wander2(a,dt,5));
 const tt=performance.now()/1000;
 npcs.concat(bots).forEach(a=>a.g.legs.forEach((l,i)=>l.rotation.x=Math.sin(tt*9+i*3.14)*.7));
