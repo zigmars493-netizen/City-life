@@ -129,7 +129,7 @@ test('E interactions detect nearby buildings and NPCs, including touch controls'
 
 test('expanded city bounds, navigation grid and buildable plots stay in sync', () => {
   assert.ok(source.includes('new THREE.PlaneGeometry(520,520)'));
-  assert.ok(source.includes('const C=Array.from({length:11},(_,i)=>(i-5)*40)'));
+  assert.ok(source.includes('const C=Array.from({length:6},(_,i)=>(i-2.5)*80)'));
   assert.ok(source.includes('Math.max(-6,Math.min(6,Math.round(x/40)))'));
   assert.ok(source.includes('Math.abs(m[0])>6||Math.abs(m[1])>6'));
   assert.ok(source.includes('me.position.x=Math.max(-236,Math.min(236,me.position.x))'));
@@ -151,4 +151,21 @@ test('NPC relationship memory is bounded and persisted locally', () => {
   assert.ok(source.includes("localStorage.setItem('cityNpcMemory',JSON.stringify(out))"));
   assert.ok(source.includes("visits:Math.max(0,Math.min(10000"));
   assert.ok(source.includes("npcMemory[a.name]={bond:brain.bond,visits:brain.visits,lastDay:S.day}"));
+});
+
+test('city overview map declutters points and reduces road dominance', () => {
+  assert.ok(source.includes("const C=Array.from({length:6},(_,i)=>(i-2.5)*80)"));
+  assert.ok(source.includes("mx.lineWidth=9"));
+  assert.ok(source.includes("x.lineWidth=9"));
+  assert.ok(source.includes("z=important?13:5"));
+  assert.ok(source.includes("z=important?8:3"));
+});
+
+test('wife stays outside the complete house footprint and recovers if spawned inside', () => {
+  assert.ok(source.includes("function homeSpot(){const h=S.homes[0];if(h)return{x:h.x,z:h.z+9,b:null}"));
+  assert.ok(source.includes("half:11"));
+  assert.ok(source.includes("function bAt(p){return IN.find(q=>Math.abs(p.x-q.x)<(q.half||q.r||10)"));
+  assert.ok(source.includes("if(bAt(g.position))g.position.set(home.x,0,home.z)"));
+  assert.ok(source.includes("walkTo(wife,h.x,h.z,null,6,dt)"));
+  assert.ok(source.includes("inside.half||inside.r||5"));
 });
