@@ -50,7 +50,7 @@ canvas{display:block}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== GLOBAL FUNCTIONS (accessible from HTML onclick) =====
-window.key=function(k){document.dispatchEvent(new KeyboardEvent('keydown',{key:k}))};
+window.key=function(k){document.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}))};
 window.toggleRun=function(){window.run=!window.run;document.getElementById('rb').style.background=window.run?'#ffcf4a':''};
 window.run=false;
 
@@ -404,7 +404,7 @@ if(!cur){if(drv){const car=drv;if(K.w||K.arrowup)car.userData.speed=Math.min(car
 else{if(K.arrowleft)yaw+=2*dt;if(K.arrowright)yaw-=2*dt;let f=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)+T.y,s=(K.d?1:0)-(K.a?1:0)+T.x;if(f||s){mv=1;const sp=(K.shift||window.run)?15:9,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx;let dx=fx*f+rx*s,dz=fz*f+rz*s;const l=Math.hypot(dx,dz);dx/=l;dz/=l;me.position.x+=dx*sp*dt;me.position.z+=dz*sp*dt;me.rotation.y=Math.atan2(dx,dz);if(Math.random()<.15)sfx('step')}}
 for(const w of W){const cx=Math.max(w.x1,Math.min(w.x2,me.position.x)),cz=Math.max(w.z1,Math.min(w.z2,me.position.z)),dx=me.position.x-cx,dz=me.position.z-cz,d=Math.hypot(dx,dz);if(d<.8){if(d>.001){me.position.x+=dx/d*(.8-d);me.position.z+=dz/d*(.8-d)}else me.position.z+=.8}}
 me.position.x=Math.max(-156,Math.min(156,me.position.x));me.position.z=Math.max(-156,Math.min(156,me.position.z))}
-near=null;let buildingDist=7.5;for(const p of P){const entranceZ=p.z+(p.oz?6:-12),d=Math.hypot(me.position.x-p.x,me.position.z-entranceZ);if(d<buildingDist){buildingDist=d;near=p}}
+near=null;let buildingDist=16;for(const p of P){const d=Math.hypot(me.position.x-p.x,me.position.z-p.z);if(d<buildingDist){buildingDist=d;near=p}}
 nearNpc=null;let npcDist=4.5;for(const a of npcs.concat(bots)){const d=Math.hypot(me.position.x-a.g.position.x,me.position.z-a.g.position.z);if(d<npcDist){npcDist=d;nearNpc=a}}
 const nw2=wife&&!S.wifeShopping&&Math.hypot(wife.position.x-me.position.x,wife.position.z-me.position.z)<4;
 $('tip').style.display=(near||nearNpc||nw2)&&!cur?'block':'none';
