@@ -68,7 +68,7 @@ function normalizeState(){
 const num=(v,d,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
 S.cash=num(S.cash,500,0,1e9);S.bank=num(S.bank,0,0,1e9);S.joint=num(S.joint,0,0,1e9);S.safe=num(S.safe,0,0,1e9);
 S.hp=num(S.hp,100,0,100);S.hap=num(S.hap,70,0,100);S.age=num(S.age,18,0,120);S.day=num(S.day,1,1,1e7);S.dayT=num(S.dayT,360,0,1439.999);S.wanted=Math.floor(num(S.wanted,0,0,5));S.ownCar=Math.floor(num(S.ownCar,0,0,2));S.edu=Math.floor(num(S.edu,0,0,3));S.hlvl=Math.floor(num(S.hlvl,0,0,3));S.house=num(S.house,0,0,1);S.gun=num(S.gun,0,0,1);S.jobLvl=Math.floor(num(S.jobLvl,1,1,100));S.preg=Math.floor(num(S.preg,0,0,1e7));S.stay=num(S.stay,0,0,1);S.wifeShopping=num(S.wifeShopping,0,0,1);
-const obj=v=>{const out=Object.create(null);if(v&&typeof v==='object'&&!Array.isArray(v))for(const k of Object.keys(v)){if(k==='__proto__'||k==='prototype'||k==='constructor')continue;out[k]=v[k]}return out};
+const obj=v=>{const out=Object.create(null);if(v&&typeof v==='object'&&!Array.isArray(v))for(const k of Object.keys(v).slice(0,100)){if(k==='__proto__'||k==='prototype'||k==='constructor')continue;out[String(k).slice(0,40)]=v[k]}return out};
 const savedFridge=obj(S.fridge);S.fridge={};for(const g of ['milk','eggs','bread','meat','veggies','fruit','cheese','butter'])S.fridge[g]=Math.floor(num(savedFridge[g],0,0,999));
 S.inv=obj(S.inv);Object.keys(S.inv).forEach(k=>{S.inv[k]=Math.floor(num(S.inv[k],0,0,999));if(!S.inv[k])delete S.inv[k]});
 S.hold=obj(S.hold);Object.keys(S.hold).forEach(k=>{S.hold[k]=Math.floor(num(S.hold[k],0,0,1e6));if(!S.hold[k])delete S.hold[k]});
@@ -256,7 +256,7 @@ function spawnCops(){const n=Math.min(8,S.wanted*2);while(cops.length<n){const g
 function clearCops(){cops.forEach(c=>scene.remove(c));cops.length=0}
 function busted(){S.cash=Math.floor(S.cash/2);S.wanted=0;clearCops();me.position.set(0,0,0);S.hap-=15;advanceTime(1440);lastRes='';msg('🚔 Busted! Lost half cash.');sfx('error')}
 let rainOn=false;
-function newDay(){S.day++;if(S.preg&&S.day>=S.preg){const n=['Alex','Sam','Mia','Leo','Zoe','Max'][rr(0,5)];S.kids.push({n,a:0});S.preg=0;S.hap+=15;msg('👶 '+n+' born!')}rainOn=R()<.25;if(rainOn)msg('🌧 Raining');if(S.day%20==0){S.age++;S.kids.forEach(k=>k.a++);msg('🎂 Age '+S.age)}
+function newDay(){S.day++;if(S.preg&&S.day>=S.preg){if(S.kids.length<50){const n=['Alex','Sam','Mia','Leo','Zoe','Max'][rr(0,5)];S.kids.push({n,a:0});S.hap+=15;msg('👶 '+n+' born!')}else msg('👶 Family limit reached; no baby was added.');S.preg=0}rainOn=R()<.25;if(rainOn)msg('🌧 Raining');if(S.day%20==0){S.age++;S.kids.forEach(k=>k.a++);msg('🎂 Age '+S.age)}
 GROCERIES.forEach(g=>{if(S.fridge[g.k]>0&&R()<0.1){S.fridge[g.k]--;msg('🗑 '+g.n+' spoiled')}});
 if(S.spouse&&S.joint>0){S.joint-=Math.min(20,S.joint);S.hap+=1}
 S.cash-=S.kids.length*10;bizDay();if(S.spouse)S.cash+=30;if(S.job==='Mayor')S.cash+=100;S.bank+=Math.floor(S.bank*.01);if(S.cash<0){S.cash=0;S.hap-=5}
