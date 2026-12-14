@@ -67,8 +67,30 @@ test('save loading only copies known state keys', () => {
   assert.ok(!source.includes('S=Object.assign(S,p)'));
 });
 
-test('menu actions reject disabled or missing action entries', () => {
-  assert.ok(source.includes("if(!item||item[2]||typeof item[1]!=='function')return"));
+test('menu actions re-evaluate current conditions before execution', () => {
+  assert.ok(source.includes('items=cur?cur.m():[]'));
+  assert.ok(source.includes("if(!item||item[2]||typeof item[1]!=='function'"));
+  assert.ok(source.includes('b.textContent.trim()!==String(item[0]).trim()'));
+});
+
+test('safe inline styles reject CSS URL and script-like payloads', () => {
+  const start = source.indexOf('function safeStyle(value){');
+  const end = source.indexOf('function safeHTML(', start);
+  assert.ok(start >= 0 && end > start, 'style sanitizer should exist');
+  const safeStyle = new Function(source.slice(start, end) + '; return safeStyle;')();
+  assert.equal(safeStyle('font-size:12px;color:#fff;background:url(https://evil.test/x)'), 'font-size:12px;color:#fff');
+  assert.equal(safeStyle('position:fixed;z-index:9999;behavior:expression(alert(1))'), 'position:fixed;z-index:9999');
+});
+
+test('fridge save data only retains known grocery keys', () => {
+  const s = normalize({fridge:{milk:3,unknown:999,__proto__:{polluted:true}}});
+  assert.equal(s.fridge.milk, 3);
+  assert.equal(s.fridge.unknown, undefined);
+  assert.equal(Object.keys(s.fridge).length, 8);
+});
+
+test('family growth is bounded at 50 children', () => {
+  assert.ok(source.includes('S.kids.length>=50'));
 });
 
 test('dynamic UI rendering uses a restrictive element and attribute allowlist', () => {
