@@ -169,3 +169,12 @@ test('wife stays outside the complete house footprint and recovers if spawned in
   assert.ok(source.includes("walkTo(wife,h.x,h.z,null,6,dt)"));
   assert.ok(source.includes("inside.half||inside.r||5"));
 });
+
+test('city world and navigation maps use clean neutral urban ground and asphalt roads', () => {
+  assert.ok(source.includes("ntex('#b9b7b0',9,2)"));
+  assert.ok(source.includes("ntex('#34383e',12,4)"));
+  assert.ok(source.includes("x.fillStyle='#b9b7b0'"));
+  assert.ok(source.includes("mx.fillStyle='#b9b7b0'"));
+  assert.ok(source.includes("x.strokeStyle='#454a50';x.lineWidth=16"));
+  assert.ok(source.includes("mx.strokeStyle='#454a50';mx.lineWidth=16"));
+});
