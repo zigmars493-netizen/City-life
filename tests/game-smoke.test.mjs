@@ -70,7 +70,8 @@ test('save loading only copies known state keys', () => {
 test('menu actions re-evaluate current conditions before execution', () => {
   assert.ok(source.includes('items=cur?cur.m():[]'));
   assert.ok(source.includes("if(!item||item[2]||typeof item[1]!=='function'"));
-  assert.ok(source.includes('b.textContent.trim()!==String(item[0]).trim()'));
+  assert.ok(source.includes('label.innerHTML=safeHTML(String(item[0]))'));
+  assert.ok(source.includes('b.textContent.trim()!==label.content.textContent.trim()'));
 });
 
 test('safe inline styles reject CSS URL and script-like payloads', () => {
