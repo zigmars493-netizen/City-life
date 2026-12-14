@@ -79,3 +79,14 @@ test('dynamic UI rendering uses a restrictive element and attribute allowlist', 
 test('roulette uses the correct 18 red pockets', () => {
   assert.ok(source.includes('if([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(n))'));
 });
+
+test('E interactions detect nearby buildings and NPCs, including touch controls', () => {
+  assert.ok(source.includes("new KeyboardEvent('keydown',{key:k,bubbles:true})"),
+    'touch E button must bubble its synthetic key event to the window handler');
+  assert.ok(source.includes('let buildingDist=16;for(const p of P)'),
+    'building interaction should work from the surrounding area, not one exact doorway point');
+  assert.ok(source.includes('nearNpc=null;let npcDist=4.5;for(const a of npcs.concat(bots))'),
+    'nearby pedestrians and named characters should be interactable');
+  assert.ok(source.includes("m:()=>npcMenu(nearNpc)"),
+    'E should open an NPC conversation menu');
+});
