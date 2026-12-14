@@ -125,3 +125,23 @@ test('E interactions detect nearby buildings and NPCs, including touch controls'
   assert.ok(source.includes("m:()=>npcMenu(nearNpc)"),
     'E should open an NPC conversation menu');
 });
+
+
+test('expanded city bounds, navigation grid and buildable plots stay in sync', () => {
+  assert.ok(source.includes('new THREE.PlaneGeometry(520,520)'));
+  assert.ok(source.includes('const C=Array.from({length:11},(_,i)=>(i-5)*40)'));
+  assert.ok(source.includes('Math.max(-6,Math.min(6,Math.round(x/40)))'));
+  assert.ok(source.includes('Math.abs(m[0])>6||Math.abs(m[1])>6'));
+  assert.ok(source.includes('me.position.x=Math.max(-236,Math.min(236,me.position.x))'));
+  assert.ok(source.includes('S.homes.slice(0,24)'));
+  assert.ok(source.includes('Maximum 24 houses reached.'));
+  assert.ok(source.includes('Choose a clear open plot, away from roads and buildings.'));
+});
+
+test('named NPCs have distinct personalities, jobs, bonds and changing goals', () => {
+  assert.ok(source.includes("personalities=['friendly','cautious','ambitious','playful','quiet','bold','kind','curious']"));
+  assert.ok(source.includes("jobs=['shopkeeper','student','driver','nurse','builder','artist','security guard','musician']"));
+  assert.ok(source.includes('bond:0,goal:'));
+  assert.ok(source.includes('brain.bond=Math.min(100,brain.bond+dt*.12)'));
+  assert.ok(source.includes("brain.goal=['work','social','rest','errand']"));
+});
