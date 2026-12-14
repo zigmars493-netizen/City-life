@@ -94,6 +94,18 @@ test('family growth is bounded at 50 children', () => {
   assert.ok(source.includes('S.kids.length>=50'));
 });
 
+test('saved maps have a bounded number of short keys', () => {
+  const map = Object.fromEntries(Array.from({length:150}, (_, i) => ['item-'+i, 1]));
+  const s = normalize({inv:map});
+  assert.equal(Object.keys(s.inv).length, 100);
+  assert.ok(Object.keys(s.inv).every(k => k.length <= 40));
+});
+
+test('pregnancy cannot exceed the family-size cap', () => {
+  assert.ok(source.includes('if(S.kids.length<50)'));
+  assert.ok(source.includes('Family limit reached; no baby was added.'));
+});
+
 test('dynamic UI rendering uses a restrictive element and attribute allowlist', () => {
   assert.ok(source.includes("const allowed=new Set(['DIV','BR','B','STRONG','I','EM','SPAN','H3','H4','BUTTON'])"));
   assert.ok(source.includes("k==='disabled'"));
