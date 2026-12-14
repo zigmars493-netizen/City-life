@@ -393,7 +393,8 @@ $('scrollUpBtn').addEventListener('click',e=>{e.stopPropagation();initAudio();sc
 $('scrollDownBtn').addEventListener('click',e=>{e.stopPropagation();initAudio();scrollDown()});
 let scrollInterval=null;
 function startScroll(dir){if(scrollInterval)return;scrollInterval=setInterval(()=>{const el=getScrollTarget();if(el){el.scrollTop+=dir*30;el.scrollTop=Math.max(0,Math.min(el.scrollHeight-el.clientHeight,el.scrollTop))}},60)}
-function stopScroll(){if(scrollInterval){clearInterval(scrollInterval);scrollInterval=null}}\naddEventListener('blur',()=>{for(const k of Object.keys(K))K[k]=0;T.x=T.y=0;tid=ty=null;js.style.display='none';drag=false;stopScroll()});
+function stopScroll(){if(scrollInterval){clearInterval(scrollInterval);scrollInterval=null}}
+addEventListener('blur',()=>{for(const k of Object.keys(K))K[k]=0;T.x=T.y=0;tid=ty=null;js.style.display='none';drag=false;stopScroll()});
 ['pointerdown','touchstart'].forEach(evt=>{$('scrollUpBtn').addEventListener(evt,e=>{if(evt==='touchstart')e.preventDefault();startScroll(-1)},{passive:false});$('scrollDownBtn').addEventListener(evt,e=>{if(evt==='touchstart')e.preventDefault();startScroll(1)},{passive:false})});
 ['pointerup','pointercancel','pointerleave','touchend','touchcancel'].forEach(evt=>{$('scrollUpBtn').addEventListener(evt,stopScroll);$('scrollDownBtn').addEventListener(evt,stopScroll)});
 $('ui').onclick=()=>{['hud','feed','help','menu','mm','clock'].forEach(i=>{const e=$(i);if(i!='menu')e.style.display='';e.style.left=e.style.top=e.style.right=e.style.bottom=e.style.transform=''})};
