@@ -145,3 +145,10 @@ test('named NPCs have distinct personalities, jobs, bonds and changing goals', (
   assert.ok(source.includes('brain.bond=Math.min(100,brain.bond+dt*.12)'));
   assert.ok(source.includes("brain.goal=['work','social','rest','errand']"));
 });
+
+test('NPC relationship memory is bounded and persisted locally', () => {
+  assert.ok(source.includes("localStorage.getItem('cityNpcMemory')"));
+  assert.ok(source.includes("localStorage.setItem('cityNpcMemory',JSON.stringify(out))"));
+  assert.ok(source.includes("visits:Math.max(0,Math.min(10000"));
+  assert.ok(source.includes("npcMemory[a.name]={bond:brain.bond,visits:brain.visits,lastDay:S.day}"));
+});
