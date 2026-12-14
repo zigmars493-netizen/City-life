@@ -17,5 +17,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run game checks
+      - name: Run static game checks
         run: node --test tests/game-smoke.test.mjs
+      - name: Install Chromium test runner
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run browser smoke test
+        run: node --test tests/browser-smoke.test.mjs
