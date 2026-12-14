@@ -63,12 +63,12 @@ else{
 const $=id=>document.getElementById(id),R=Math.random,rr=(a,b)=>a+Math.floor(R()*(b-a+1));
 const MIN_PER_SEC=2,DAY_MIN=1440;
 let S={preg:0,biz:[],hold:{},cost:{},px:{},fam:{},safe:0,hlvl:0,homes:[],inv:{},ownCar:0,edu:0,house:0,gun:0,cash:500,bank:0,hp:100,hap:70,age:18,day:1,wanted:0,spouse:null,kids:[],job:'Unemployed',jobLvl:1,stay:0,joint:0,fridge:{milk:0,eggs:0,bread:0,meat:0,veggies:0,fruit:0,cheese:0,butter:0},groceryList:[],wifeShopping:0,dayT:360};
-try{const s=localStorage.getItem('lc3d');if(s){const p=JSON.parse(s);S=Object.assign(S,p);if(!S.fridge)S.fridge={milk:0,eggs:0,bread:0,meat:0,veggies:0,fruit:0,cheese:0,butter:0};if(!S.groceryList)S.groceryList=[];if(typeof S.joint!=='number')S.joint=0;if(typeof S.dayT!=='number')S.dayT=360}}catch(e){}
+try{const raw=localStorage.getItem('lc3d');if(raw){const p=JSON.parse(raw);if(p&&typeof p==='object'&&!Array.isArray(p)){for(const k of Object.keys(S)){if(Object.prototype.hasOwnProperty.call(p,k))S[k]=p[k]}}}}catch(e){try{localStorage.removeItem('lc3d')}catch(_){}}
 function normalizeState(){
 const num=(v,d,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
 S.cash=num(S.cash,500,0,1e9);S.bank=num(S.bank,0,0,1e9);S.joint=num(S.joint,0,0,1e9);S.safe=num(S.safe,0,0,1e9);
 S.hp=num(S.hp,100,0,100);S.hap=num(S.hap,70,0,100);S.age=num(S.age,18,0,120);S.day=num(S.day,1,1,1e7);S.dayT=num(S.dayT,360,0,1439.999);S.wanted=Math.floor(num(S.wanted,0,0,5));S.ownCar=Math.floor(num(S.ownCar,0,0,2));S.edu=Math.floor(num(S.edu,0,0,3));S.hlvl=Math.floor(num(S.hlvl,0,0,3));S.house=num(S.house,0,0,1);S.gun=num(S.gun,0,0,1);S.jobLvl=Math.floor(num(S.jobLvl,1,1,100));S.preg=Math.floor(num(S.preg,0,0,1e7));S.stay=num(S.stay,0,0,1);S.wifeShopping=num(S.wifeShopping,0,0,1);
-const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+const obj=v=>{const out=Object.create(null);if(v&&typeof v==='object'&&!Array.isArray(v))for(const k of Object.keys(v)){if(k==='__proto__'||k==='prototype'||k==='constructor')continue;out[k]=v[k]}return out};
 S.fridge=obj(S.fridge);for(const g of ['milk','eggs','bread','meat','veggies','fruit','cheese','butter'])S.fridge[g]=Math.floor(num(S.fridge[g],0,0,999));
 S.inv=obj(S.inv);Object.keys(S.inv).forEach(k=>{S.inv[k]=Math.floor(num(S.inv[k],0,0,999));if(!S.inv[k])delete S.inv[k]});
 S.hold=obj(S.hold);Object.keys(S.hold).forEach(k=>{S.hold[k]=Math.floor(num(S.hold[k],0,0,1e6));if(!S.hold[k])delete S.hold[k]});
@@ -84,7 +84,7 @@ normalizeState();
 const save=()=>{try{normalizeState();localStorage.setItem('lc3d',JSON.stringify(S))}catch(e){}};
 const feedArr=[];
 function escHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function safeHTML(html){const t=document.createElement('template');t.innerHTML=String(html);t.content.querySelectorAll('script,iframe,object,embed').forEach(n=>n.remove());t.content.querySelectorAll('*').forEach(n=>Array.from(n.attributes).forEach(a=>{if(/^on/i.test(a.name)||((a.name==='href'||a.name==='src')&&/^\s*javascript:/i.test(a.value)))n.removeAttribute(a.name)}));return t.innerHTML}
+function safeHTML(html){const t=document.createElement('template');t.innerHTML=String(html);const allowed=new Set(['DIV','BR','B','STRONG','I','EM','SPAN','H3','H4','BUTTON']);const walk=n=>{for(const child of Array.from(n.children)){if(!allowed.has(child.tagName)){child.replaceWith(document.createTextNode(child.textContent||''));continue}for(const a of Array.from(child.attributes)){const k=a.name.toLowerCase();if(k==='style'){if(/url\s*\(|expression\s*\(|@import|javascript:/i.test(a.value))child.removeAttribute(a.name)}else if(k==='data-i'&&child.tagName==='BUTTON'){}else child.removeAttribute(a.name)}walk(child)}};walk(t.content);return t.innerHTML}
 function msg(t){feedArr.push(String(t));if(feedArr.length>30)feedArr.shift();$('feed').innerHTML=safeHTML('<b>Activity</b><br>'+feedArr.map(escHTML).join('<br>'))}
 let actx;
 function initAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}
@@ -268,7 +268,7 @@ $('hud').innerHTML=safeHTML('<b>Life City 3D</b><br>Age '+S.age+' · Day '+S.day
 let items=[];
 function render(){if(!cur)return;items=cur.m();$('menu').innerHTML=safeHTML('<h3>⠿ '+cur.n+'</h3>'+(cur.info?cur.info():'')+'<div id="res">'+lastRes+'</div>'+items.map((it,i)=>it.length==1?'<h4 style="margin:10px 0 2px;opacity:.8">'+it[0].slice(3)+'</h4>':'<button data-i="'+i+'" '+(it[2]?'disabled':'')+'>'+it[0]+'</button>').join('')+'<button data-i="x">Leave</button>');$('menu').style.display='block';$('menu').scrollTop=0}
 function close(){cur=null;$('menu').style.display='none'}
-$('menu').addEventListener('click',e=>{const i=e.target.dataset.i;if(i===undefined)return;if(i=='x'){close();return}items[i][1]();fin();render()});
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!$('menu').contains(b))return;const i=b.dataset.i;if(i==='x'){close();return}const item=items[Number(i)];if(!item||item[2]||typeof item[1]!=='function')return;item[1]();fin();render()});
 const K={};addEventListener('keydown',e=>{initAudio();if(e.target&&e.target.id=='ci'){if(e.key=='Enter'&&e.target.value){msg('You: '+e.target.value.replace(/[<>&]/g,''));e.target.value=''}return}K[e.key.toLowerCase()]=1;const k=e.key.toLowerCase();
 if(k=='escape')close();if(k=='f'&&!cur)toggleCar();if(k=='b'&&!cur)buildHome();if(k=='m')toggleMap();if(k=='y'&&!cur)talkWife();if(k=='e'&&!cur&&near){cur=near;lastRes='';render()}
 if(k=='g'&&!cur){const n=npcs.find(n=>n.g.position.distanceTo(me.position)<3);if(n){const l=rr(20,120);S.cash+=l;S.wanted=Math.min(5,S.wanted+1);wantT=0;msg('🕶 Mugged $'+l);floatText(me.position.x,3,me.position.z,'+$'+l,'#4f4');sfx('coin');fin()}else msg('Nobody close.')}});
