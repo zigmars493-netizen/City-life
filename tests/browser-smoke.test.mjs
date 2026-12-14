@@ -39,6 +39,7 @@ test('game boots in Chromium and handles hostile saved text safely', async () =>
     await page.waitForFunction(() =>
       document.querySelector('#hud')?.textContent.includes('Life City 3D') &&
       document.querySelectorAll('canvas').length >= 3,
+      null,
       { timeout: 45000 }
     );
     await page.waitForTimeout(1000);
