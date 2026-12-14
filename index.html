@@ -50,7 +50,7 @@ canvas{display:block}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== GLOBAL FUNCTIONS (accessible from HTML onclick) =====
-window.key=function(k){document.dispatchEvent(new KeyboardEvent('keydown',{key:k}))};
+window.key=function(k){document.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}))};
 window.toggleRun=function(){window.run=!window.run;document.getElementById('rb').style.background=window.run?'#ffcf4a':''};
 window.run=false;
 
@@ -251,7 +251,7 @@ for(let i=0;i<6;i++){const g=new THREE.Group();const b=mk(new THREE.BoxGeometry(
 function toggleCar(){if(drv){me.position.set(drv.position.x+3,0,drv.position.z);drv.userData.speed=0;drv=null;me.visible=true;msg('🚶 Exited');return}const c=cars.find(c=>c.position.distanceTo(me.position)<6);if(c){drv=c;if(!c.own){S.wanted=Math.min(5,S.wanted+1);wantT=0;msg('🚗 Stole a car!');sfx('siren')}else msg('🚗 Entered car.');me.visible=false}}
 for(let i=0;i<14;i++){const g=person([0x3366cc,0xcc9933,0x9933cc][i%3]);g.position.set(rr(-5,5)*20,0,[0,40,-40,80][i%4]);npcs.push({g})}
 const names=['Shadow','KingPin','LuckyLuna','BankBob','MafiaMike','CasinoQueen','FamilyMan','SpeedyJoe'],lines=['anyone up for a heist?','just won big!','got married 💍','cops everywhere','selling my house','hit the casino!','new baby!','robbing the bank'];
-names.forEach(n=>{const g=person(R()*0xffffff);g.position.set(rr(-5,5)*20,0,[0,40,-40][rr(0,2)]);const l=label(n,'#9f9');l.position.y=3.6;g.add(l);bots.push({g})});
+names.forEach(n=>{const g=person(R()*0xffffff);g.position.set(rr(-5,5)*20,0,[0,40,-40][rr(0,2)]);const l=label(n,'#9f9');l.position.y=3.6;g.add(l);bots.push({g,name:n})});
 function spawnCops(){const n=Math.min(8,S.wanted*2);while(cops.length<n){const g=new THREE.Group();const b=mk(new THREE.BoxGeometry(1,1.8,1),0x1133cc),r=mk(new THREE.BoxGeometry(.6,.3,.6),0xff0000);r.position.y=2;b.position.y=.9;g.add(b,r);const a=R()*6.28;const nn=nodeOf(me.position.x+Math.cos(a)*50,me.position.z+Math.sin(a)*50);g.position.set(nn[0]*40,0,nn[1]*40);scene.add(g);cops.push(g)}}
 function clearCops(){cops.forEach(c=>scene.remove(c));cops.length=0}
 function busted(){S.cash=Math.floor(S.cash/2);S.wanted=0;clearCops();me.position.set(0,0,0);S.hap-=15;advanceTime(1440);lastRes='';msg('🚔 Busted! Lost half cash.');sfx('error')}
@@ -270,7 +270,7 @@ function render(){if(!cur)return;items=cur.m();$('menu').innerHTML=safeHTML('<h3
 function close(){cur=null;$('menu').style.display='none'}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!$('menu').contains(b))return;const i=b.dataset.i;if(i==='x'){close();return}const item=items[Number(i)];if(!item||item[2]||typeof item[1]!=='function')return;item[1]();fin();render()});
 const K={};addEventListener('keydown',e=>{initAudio();if(e.target&&e.target.id=='ci'){if(e.key=='Enter'&&e.target.value){msg('You: '+e.target.value.replace(/[<>&]/g,''));e.target.value=''}return}K[e.key.toLowerCase()]=1;const k=e.key.toLowerCase();
-if(k=='escape')close();if(k=='f'&&!cur)toggleCar();if(k=='b'&&!cur)buildHome();if(k=='m')toggleMap();if(k=='y'&&!cur)talkWife();if(k=='e'&&!cur&&near){cur=near;lastRes='';render()}
+if(k=='escape')close();if(k=='f'&&!cur)toggleCar();if(k=='b'&&!cur)buildHome();if(k=='m')toggleMap();if(k=='y'&&!cur)talkWife();if(k=='e'&&!cur){if(near){cur=near;lastRes='';render()}else if(nearNpc){cur={n:'🗣 '+(nearNpc.name||'City resident'),m:()=>npcMenu(nearNpc)};lastRes='';render()}}
 if(k=='g'&&!cur){const n=npcs.find(n=>n.g.position.distanceTo(me.position)<3);if(n){const l=rr(20,120);S.cash+=l;S.wanted=Math.min(5,S.wanted+1);wantT=0;msg('🕶 Mugged $'+l);floatText(me.position.x,3,me.position.z,'+$'+l,'#4f4');sfx('coin');fin()}else msg('Nobody close.')}});
 addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
 let drag=false,lx=0;addEventListener('mousedown',e=>{initAudio();if(e.target.closest&&e.target.closest('.p,button'))return;drag=true;lx=e.clientX});addEventListener('mouseup',()=>drag=false);addEventListener('mousemove',e=>{if(drag){yaw-=(e.clientX-lx)*.006;lx=e.clientX}});
@@ -342,6 +342,7 @@ const wifeTalks=["I had a lovely day 💕","I love you more every day!","We shou
 function night(){close();startAct('sleep',7);msg('💤 You and '+S.spouse+' fall asleep…');const target=360,cur2=Math.floor(S.dayT);let skip=target-cur2;if(skip<0)skip+=DAY_MIN;setTimeout(()=>{S.hp=Math.min(100,S.hp+40);S.hap=Math.min(100,S.hap+15);advanceTime(skip);if(!S.preg&&R()<.15){S.preg=S.day+2;msg('🤰 '+S.spouse+' expecting!')}msg('☀️ Wake up together.');fin()},7000)}
 function romanticNight(){close();startAct('hug',6);msg('💞 Tender evening…');setTimeout(()=>{S.hp=Math.min(100,S.hp+30);S.hap=Math.min(100,S.hap+20);advanceTime(180);if(!S.preg&&R()<.2){S.preg=S.day+2;msg('🤰 '+S.spouse+' expecting!')}msg('🌙 Wonderful night.');fin()},6000)}
 function wifeMenu(){return[['## 🏠 Location'],[S.stay?'🚶 Come with me':'🏠 Stay home',()=>{S.stay=S.stay?0:1;lastRes=S.stay?S.spouse+' waits at home. 💕':S.spouse+' walks with you. 💞';sfx('love')}],['## 💞 Romance'],['🤗 Hug',()=>{startAct('hug');S.hap+=6;lastRes='Hugged '+S.spouse;sfx('love')}],['😘 Kiss',()=>{startAct('kiss');S.hap+=8;lastRes='Kissed '+S.spouse;sfx('love')}],['💃 Dance',()=>{startAct('dance',6);S.hap+=10;lastRes='Danced with '+S.spouse;sfx('love')}],['💐 Flowers ($30)',()=>{S.cash-=30;S.hap+=10;lastRes=S.spouse+' loves flowers!';floatText(me.position.x,3,me.position.z,'-$30','#f55');sfx('love')},!ok(30)],['💍 Jewelry ($500)',()=>{S.cash-=500;S.hap+=25;lastRes=S.spouse+' overjoyed! 💎';floatText(me.position.x,3,me.position.z,'-$500','#f55');promoteEffect();sfx('love')},!ok(500)],['## 🎉 Dates'],['🕯️ Dinner ($80, +2h)',()=>{S.cash-=80;startAct('dinner',7);S.hap+=15;S.hp+=5;advanceTime(120);lastRes='Romantic dinner.';floatText(me.position.x,3,me.position.z,'-$80','#f55');sfx('love')},!ok(80)],['🧺 Picnic ($40, +1h)',()=>{S.cash-=40;startAct('picnic',6);S.hap+=12;S.hp+=3;advanceTime(60);lastRes='Lovely picnic.';floatText(me.position.x,3,me.position.z,'-$40','#f55');sfx('love')},!ok(40)],['🎬 Movies ($50, +2h)',()=>{S.cash-=50;startAct('movie',5);S.hap+=10;advanceTime(120);lastRes='Enjoyed movie.';floatText(me.position.x,3,me.position.z,'-$50','#f55');sfx('love')},!ok(50)],['## 👨‍👩‍👧 Family'],['💬 Ask about day',()=>{const talk=wifeTalks[rr(0,wifeTalks.length-1)];S.hap+=3;lastRes=S.spouse+': "'+talk+'"';floatText(me.position.x,3,me.position.z,'💬','#ff9ac8');sfx('love')}],['👶 Try for baby',()=>{if(S.preg){lastRes=S.spouse+' expecting!';render();return}if(R()<.3){S.preg=S.day+2;lastRes='🤰 '+S.spouse+' expecting!';msg('🤰 Expecting!');promoteEffect();sfx('love')}else{lastRes='Not this time… 💕';sfx('error')}}],['🌙 Evening together',romanticNight],['🛏 Bed together',night]]}
+function npcMenu(a){const who=a.name||'City resident';const lines=['Nice weather today!','Have you visited the shops?','The city is full of opportunities.','Watch your wallet around the casino.','Try the city map to find places.','I am just enjoying the day.'];return [['💬 Chat',()=>{lastRes=who+': “'+lines[rr(0,lines.length-1)]+'”';msg('🗣 '+lastRes)}],['🗺 Ask about places',()=>{const p=P[rr(0,P.length-1)];lastRes=who+': '+p.n+' is marked on your map.';setGps(p.x,p.z)}]]}
 function talkWife(){if(!S.spouse||!wife){msg('Not married – visit Chapel 💒');return}if(S.wifeShopping){msg(S.spouse+' shopping – wait.');return}if(Math.hypot(wife.position.x-me.position.x,wife.position.z-me.position.z)>5){msg(S.spouse+' coming – wait.');return}cur={n:'💞 '+S.spouse,m:wifeMenu};lastRes='';render()}
 
 // ===== DRAG FUNCTIONALITY =====
@@ -396,17 +397,18 @@ function stopScroll(){if(scrollInterval){clearInterval(scrollInterval);scrollInt
 ['pointerdown','touchstart'].forEach(evt=>{$('scrollUpBtn').addEventListener(evt,e=>{if(evt==='touchstart')e.preventDefault();startScroll(-1)},{passive:false});$('scrollDownBtn').addEventListener(evt,e=>{if(evt==='touchstart')e.preventDefault();startScroll(1)},{passive:false})});
 ['pointerup','pointercancel','pointerleave','touchend','touchcancel'].forEach(evt=>{$('scrollUpBtn').addEventListener(evt,stopScroll);$('scrollDownBtn').addEventListener(evt,stopScroll)});
 $('ui').onclick=()=>{['hud','feed','help','menu','mm','clock'].forEach(i=>{const e=$(i);if(i!='menu')e.style.display='';e.style.left=e.style.top=e.style.right=e.style.bottom=e.style.transform=''})};
-let mv=0,near=null,botT=0,clk=new THREE.Clock();
+let mv=0,near=null,nearNpc=null,botT=0,clk=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clk.getDelta());mv=0;
 const prevH=getHour();S.dayT+=dt*MIN_PER_SEC;if(S.dayT>=DAY_MIN){S.dayT-=DAY_MIN;newDay()}const curH=getHour();if(curH!==prevH&&curH!==lastHourTick){lastHourTick=curH;if(curH===0)msg('🌌 Midnight');else if(curH===6)msg('🌅 Good morning!');else if(curH===12)msg('☀️ Noon');else if(curH===18)msg('🌇 Evening');else if(curH===22)msg('🌙 Night time')}
 if(!cur){if(drv){const car=drv;if(K.w||K.arrowup)car.userData.speed=Math.min(car.userData.speed+30*dt,car.own===2?65:car.own?45:35);else if(K.s||K.arrowdown)car.userData.speed=Math.max(car.userData.speed-40*dt,-15);else car.userData.speed*=(1-3*dt);if(Math.abs(car.userData.speed)>.5){const steer=(K.a||K.arrowleft?1:0)-(K.d||K.arrowright?1:0);car.rotation.y+=steer*2.5*dt*Math.sign(car.userData.speed)}car.position.x+=Math.sin(car.rotation.y)*car.userData.speed*dt;car.position.z+=Math.cos(car.rotation.y)*car.userData.speed*dt;me.position.copy(car.position);me.rotation.y=car.rotation.y}
 else{if(K.arrowleft)yaw+=2*dt;if(K.arrowright)yaw-=2*dt;let f=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)+T.y,s=(K.d?1:0)-(K.a?1:0)+T.x;if(f||s){mv=1;const sp=(K.shift||window.run)?15:9,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx;let dx=fx*f+rx*s,dz=fz*f+rz*s;const l=Math.hypot(dx,dz);dx/=l;dz/=l;me.position.x+=dx*sp*dt;me.position.z+=dz*sp*dt;me.rotation.y=Math.atan2(dx,dz);if(Math.random()<.15)sfx('step')}}
 for(const w of W){const cx=Math.max(w.x1,Math.min(w.x2,me.position.x)),cz=Math.max(w.z1,Math.min(w.z2,me.position.z)),dx=me.position.x-cx,dz=me.position.z-cz,d=Math.hypot(dx,dz);if(d<.8){if(d>.001){me.position.x+=dx/d*(.8-d);me.position.z+=dz/d*(.8-d)}else me.position.z+=.8}}
 me.position.x=Math.max(-156,Math.min(156,me.position.x));me.position.z=Math.max(-156,Math.min(156,me.position.z))}
-near=null;for(const p of P)if(Math.hypot(me.position.x-p.x,me.position.z-(p.z-(p.oz||6)))<5.5)near=p;
+near=null;let buildingDist=16;for(const p of P){const d=Math.hypot(me.position.x-p.x,me.position.z-p.z);if(d<buildingDist){buildingDist=d;near=p}}
+nearNpc=null;let npcDist=4.5;for(const a of npcs.concat(bots)){const d=Math.hypot(me.position.x-a.g.position.x,me.position.z-a.g.position.z);if(d<npcDist){npcDist=d;nearNpc=a}}if(nearNpc&&npcDist<buildingDist)near=null;else nearNpc=null;
 const nw2=wife&&!S.wifeShopping&&Math.hypot(wife.position.x-me.position.x,wife.position.z-me.position.z)<4;
-$('tip').style.display=(near||nw2)&&!cur?'block':'none';
-$('tip').textContent=near?'Press E: '+near.n:'Press Y: 💞 '+S.spouse;
+$('tip').style.display=(near||nearNpc||nw2)&&!cur?'block':'none';
+$('tip').textContent=near?'Press E: '+near.n:nearNpc?'Press E: Talk to '+(nearNpc.name||'resident'):'Press Y: 💞 '+S.spouse;
 npcs.forEach(a=>wander2(a,dt,3));bots.forEach(a=>wander2(a,dt,5));
 const tt=performance.now()/1000;
 npcs.concat(bots).forEach(a=>a.g.legs.forEach((l,i)=>l.rotation.x=Math.sin(tt*9+i*3.14)*.7));
