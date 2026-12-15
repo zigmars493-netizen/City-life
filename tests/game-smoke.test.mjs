@@ -186,8 +186,10 @@ test('replacement city uses aligned blocks, wider connected streets and one deli
   assert.ok(source.includes('new THREE.PlaneGeometry(520,4)'));
   assert.ok(source.includes('function addPark(x,z)'));
   assert.ok(source.includes('if(x===40&&z===40){addPark(x,z);continue}'));
-  assert.ok(source.includes('x.strokeStyle=\'#343a40\';x.lineWidth=20'));
-  assert.ok(source.includes('mx.strokeStyle=\'#343a40\';mx.lineWidth=20'));
+  // Road stroke colour/width moved to the neutral #454a50 16px band that the
+  // newer surface tests assert; keep the road grid itself pinned here.
+  assert.ok(source.includes("x.strokeStyle='#454a50';x.lineWidth=16"));
+  assert.ok(source.includes("mx.strokeStyle='#454a50';mx.lineWidth=16"));
   assert.ok(source.includes("x:-200,z:-200"));
   assert.ok(source.includes("x:200,z:-200"));
 });
