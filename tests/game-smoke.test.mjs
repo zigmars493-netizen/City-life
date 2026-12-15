@@ -166,8 +166,23 @@ test('wife stays outside the complete house footprint and recovers if spawned in
   assert.ok(source.includes("half:11"));
   assert.ok(source.includes("function bAt(p){return IN.find(q=>Math.abs(p.x-q.x)<(q.half||q.r||10)"));
   assert.ok(source.includes("if(bAt(g.position))g.position.set(home.x,0,home.z)"));
-  assert.ok(source.includes("walkTo(wife,h.x,h.z,null,6,dt)"));
+  assert.ok(source.includes("walkTo(wife,h.x,h.z,bAt(h)||null,6,dt)"));
   assert.ok(source.includes("inside.half||inside.r||5"));
+});
+
+test('wife waiting at home settles instead of looping outside the door', () => {
+  // bAt() only reports the footprint core, so standing on the doorstep used to
+  // leave her oscillating; the stay-home branch must resolve the doorway.
+  assert.ok(source.includes('const doorZ=inside.z+(inside.half||inside.r||5)'),
+    'an inside wife walks to the doorway instead of being teleported out');
+  assert.ok(source.includes('walkTo(wife,h.x,h.z,bAt(h)||null,6,dt)'),
+    'the stay-home walk must know the home footprint so walkTo uses its door offset');
+  assert.ok(source.includes('const hb=bAt({x:h.x,z:h.z-(h.b===null?6:0)})'),
+    'the solid default Home has no doorway; its footprint must still be found');
+  assert.ok(source.includes('const trySpots=[[hb.x,hb.z+hb.half+2.2]'),
+    'she must settle in a spot clear of walls when there is no doorway');
+  assert.ok(!source.includes('wp.x=inside.x;wp.z=inside.z+(inside.half||inside.r||5)+5;'),
+    'the old teleport-out-of-the-house line must be gone');
 });
 
 test('city world and navigation maps use clean neutral urban ground and asphalt roads', () => {
