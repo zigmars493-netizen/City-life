@@ -483,7 +483,37 @@ else if(act.k=='sleep'){const o=act.o;me.position.set(o.x-.6,.75,o.z+1.3);wp.set
 else{[me,wife].forEach(p=>p.arms.forEach(r=>r.rotation.x=-.3))}
 hearts.forEach(h=>{h.position.y+=dt*1.5;h.material.opacity=Math.max(0,Math.min(1,act.t/3))});
 if(act.t<=0){hearts.forEach(h=>scene.remove(h));hearts.length=0;if(act.prop)scene.remove(act.prop);if(act.k=='sleep'){me.position.set(act.o.x-2,0,act.o.z+2.5);wp.set(act.o.x+2,0,act.o.z+2.5)}me.rotation.x=wife.rotation.x=0;me.position.y=wp.y=0;wife.arms.forEach(r=>r.rotation.x=0);act=null}}
-else if(S.stay){const inside=bAt(wp);if(inside){wp.x=inside.x;wp.z=inside.z+(inside.half||inside.r||5)+5;wife.userData.w=null;wife.userData.s=0}else{const h=homeSpot();if(Math.hypot(h.x-wp.x,h.z-wp.z)>1.5)walkTo(wife,h.x,h.z,null,6,dt);else{wife.legs.forEach(l=>l.rotation.x=0);wife.rotation.y+=(Math.atan2(mp.x-wp.x,mp.z-wp.z)-wife.rotation.y)*.05}}}
+else if(S.stay){
+  const inside=bAt(wp);
+  if(inside){
+    // She is inside the house: walk her to the doorway from within instead of
+    // teleporting her out to the street every frame (that was the visible loop).
+    const doorZ=inside.z+(inside.half||inside.r||5),dx=inside.x-wp.x,dz=doorZ-wp.z,dd=Math.hypot(dx,dz);
+    if(dd>1.2){const st=Math.min(3*dt,dd);wp.x+=dx/dd*st;wp.z+=dz/dd*st;wife.rotation.y=Math.atan2(dx,dz);wife.legs.forEach((l,i)=>l.rotation.x=Math.sin(performance.now()/1000*9+i*3.14)*.5)}
+    else{wife.legs.forEach(l=>l.rotation.x=0);wife.rotation.y+=(Math.atan2(mp.x-wp.x,mp.z-wp.z)-wife.rotation.y)*.05}
+    wife.userData.w=null;wife.userData.s=0;
+  }else{
+    const h=homeSpot();
+    const hd=Math.hypot(h.x-wp.x,h.z-wp.z);
+    if(hd>1.5)walkTo(wife,h.x,h.z,bAt(h)||null,6,dt);
+    else{wife.legs.forEach(l=>l.rotation.x=0);wife.rotation.y+=(Math.atan2(mp.x-wp.x,mp.z-wp.z)-wife.rotation.y)*.05}
+    // The doorstep is just outside the footprint, so bAt() never sees her as
+    // "inside": once she is standing on it, walk her through the door.
+    const hb=bAt({x:h.x,z:h.z-(h.b===null?6:0)})||bAt({x:h.x,z:h.z+.5});
+    if(hd<=1.5&&hb){
+      // The default Home is a solid block with a wall on its front face, so
+      // there is no doorway: settle her just outside the walls instead.
+      const trySpots=[[hb.x,hb.z+hb.half+2.2],[hb.x+hb.half+2.2,hb.z],[hb.x-hb.half-2.2,hb.z]];
+      for(const [sx,sz] of trySpots){
+        const before={x:wp.x,z:wp.z};
+        wp.x=sx;wp.z=sz;collide(wp,.7);
+        if(!bAt(wp))break;
+        wp.x=before.x;wp.z=before.z;
+      }
+      wife.userData.w=null;wife.userData.s=0;
+    }
+  }
+}
 else{const tx=mp.x+Math.cos(yaw)*2+Math.sin(yaw),tz=mp.z-Math.sin(yaw)*2+Math.cos(yaw),dx=tx-wp.x,dz=tz-wp.z,d=Math.hypot(dx,dz);
 if(d>90)wp.set(mp.x+2,0,mp.z+2);
 else if(d>14||(bAt(wp)||null)!==curIn){walkTo(wife,mp.x,mp.z,curIn,9,dt);moving=true}
